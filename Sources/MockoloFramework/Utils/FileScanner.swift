@@ -151,13 +151,15 @@ func scanDir(_ path: String, with callBack: (String) -> Void) {
                 } catch {
                     fatalError("Failed to retrieve attributes of \(fileUrl) with error \(error).")
                 }
-                guard resourceValues.isDirectory == false else { continue }
+                guard let isDirectory = resourceValues.isDirectory else { continue }
+                if isDirectory { continue }
                 if resourceValues.isSymbolicLink == true {
                     var targetIsDirectory: ObjCBool = false
                     guard FileManager.default.fileExists(
                         atPath: fileUrl.path,
                         isDirectory: &targetIsDirectory
-                    ), !targetIsDirectory.boolValue else { continue }
+                    ) else { continue }
+                    if targetIsDirectory.boolValue { continue }
                 }
                 callBack(fileUrl.path)
             }

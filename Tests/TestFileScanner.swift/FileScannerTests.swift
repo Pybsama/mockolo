@@ -17,7 +17,7 @@ final class FileScannerTests: XCTestCase {
         XCTAssertFalse(scannedPaths.contains(swiftSuffixDirectory.path))
     }
 
-    func testSymbolicLinkToDirectoryIsNotReturnedAsSourceFile() throws {
+    func testScannerFollowsOnlyLinksToFiles() throws {
         let fixtureDirectory = FileManager.default.temporaryDirectory
             .resolvingSymlinksInPath()
             .appendingPathComponent(
@@ -31,11 +31,13 @@ final class FileScannerTests: XCTestCase {
         let targetFile = targetDirectory.appendingPathComponent("File.swift")
         let directoryLink = fixtureDirectory.appendingPathComponent("DirectoryLink.swift")
         let fileLink = fixtureDirectory.appendingPathComponent("FileLink.swift")
+        let brokenLink = fixtureDirectory.appendingPathComponent("BrokenLink.swift")
 
         try FileManager.default.createDirectory(
             at: targetDirectory,
             withIntermediateDirectories: true
         )
+        defer { try? FileManager.default.removeItem(at: fixtureDirectory) }
         XCTAssertTrue(FileManager.default.createFile(atPath: targetFile.path, contents: nil))
         try FileManager.default.createSymbolicLink(
             atPath: directoryLink.path,
@@ -44,6 +46,10 @@ final class FileScannerTests: XCTestCase {
         try FileManager.default.createSymbolicLink(
             atPath: fileLink.path,
             withDestinationPath: targetFile.path
+        )
+        try FileManager.default.createSymbolicLink(
+            atPath: brokenLink.path,
+            withDestinationPath: fixtureDirectory.appendingPathComponent("Missing.swift").path
         )
 
         var scannedPaths = [String]()
@@ -55,6 +61,5 @@ final class FileScannerTests: XCTestCase {
         })
 
         XCTAssertEqual(scannedFileNames, [targetFile.lastPathComponent, fileLink.lastPathComponent])
-        XCTAssertFalse(scannedFileNames.contains(directoryLink.lastPathComponent))
     }
 }
